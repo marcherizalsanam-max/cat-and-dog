@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An EEB532 final project report on cat and dog image generation with DCGAN, with real sample grids, training curves, and reproducible runs.">
+  <title>Cat and Dog Image Generation with DCGAN</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #182b32;
+      --muted: #465f67;
+      --accent: #086659;
+      --sidebar: #152d35;
+      --page: #f4f8f7;
+      --line: #d4e1de;
+      --wash: #e5f1ec;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; color: var(--ink); background: var(--page); font: 1rem/1.65 system-ui, sans-serif; }
+    a { color: var(--accent); text-underline-offset: .19em; }
+    a:focus-visible, summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+    p, figure, dl, ol { margin: 0; }
+    p + p { margin-top: .8rem; }
+    h1, h2, h3 { margin: 0; line-height: 1.15; }
+    .layout { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { background: var(--sidebar); color: #e9f7f4; }
+    .sidebar-inner { position: sticky; top: 0; max-height: 100vh; overflow: auto; padding: 1.8rem 1.15rem; }
+    .brand { display: block; font-weight: 750; padding: 0 .7rem; }
+    .course { display: block; color: #b4d1cd; font-size: .88rem; margin: 0 .7rem; }
+    .sidebar hr { border: 0; border-top: 1px solid #38565b; margin: 1.45rem .7rem; }
+    .nav-title { display: block; margin: 0 .7rem .6rem; }
+    .nav-title, .kicker { font-size: .82rem; font-weight: 740; letter-spacing: .11em; text-transform: uppercase; }
+    .nav-title { color: #b4d1cd; }
+    .kicker { color: var(--accent); margin-bottom: .55rem; }
+    .nav-links { list-style: none; padding: 0; }
+    .nav-links a { display: grid; grid-template-columns: 1.5rem 1fr; column-gap: .38rem; padding: .47rem .7rem; border-radius: .45rem; color: #e9f7f4; text-decoration: none; font-size: .92rem; }
+    .nav-links a:hover, .nav-links a[aria-current="location"] { color: #fff; background: #29474d; }
+    .nav-links span { color: #b4d1cd; font-variant-numeric: tabular-nums; }
+    .mobile-nav { display: none; }
+    .skip { position: absolute; z-index: 2; left: .8rem; top: .8rem; background: #fff; padding: .45rem .7rem; transform: translateY(-180%); }
+    .skip:focus { transform: translateY(0); }
+    main { min-width: 0; padding: clamp(1.05rem, 5vw, 4.5rem) clamp(1.05rem, 5vw, 4.6rem); }
+    .content { width: min(100%, 64rem); margin: auto; }
+    section { scroll-margin-top: 1.25rem; }
+    .hero { padding-bottom: clamp(2rem, 5vw, 3.5rem); }
+    h1 { font-size: clamp(2.55rem, 5.4vw, 5rem); letter-spacing: -.065em; line-height: 1.02; max-width: 15ch; }
+    h1 em { color: var(--accent); font-style: normal; }
+    .intro { max-width: 58ch; color: var(--muted); font-size: clamp(1.06rem, 1.6vw, 1.24rem); margin: 1.2rem 0; }
+    .actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+    .action { display: inline-block; border: 1px solid var(--line); border-radius: .45rem; background: #fff; color: var(--accent); text-decoration: none; padding: .45rem .8rem; font-weight: 650; }
+    .action.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .action:hover { text-decoration: underline; }
+    .summary { margin-top: 1.65rem; max-width: 62rem; padding: .85rem 1rem; background: var(--wash); border-left: .23rem solid var(--accent); }
+    .report-section { border-top: 1px solid var(--line); padding: clamp(1.65rem, 4vw, 3rem) 0; }
+    h2 { font-size: clamp(1.7rem, 3vw, 2.6rem); letter-spacing: -.035em; margin-bottom: .8rem; }
+    h3 { font-size: 1.1rem; margin-bottom: .38rem; }
+    .grid, .dataset-layout { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid { margin-top: 1.1rem; }
+    .card, .figure-panel { border: 1px solid var(--line); border-radius: .72rem; background: #fff; padding: 1.15rem; }
+    .card p, .figure-panel figcaption { color: var(--muted); }
+    .dataset-layout { align-items: center; margin-top: 1.1rem; }
+    .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+    .stats div { border: 1px solid var(--line); border-radius: .48rem; background: var(--wash); padding: .65rem .85rem; }
+    .stats dt { color: var(--muted); font-size: .88rem; }
+    .stats dd { margin: 0; font-weight: 780; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+    .dataset-layout figure { max-width: 28rem; }
+    .details { display: grid; grid-template-columns: minmax(6rem, .65fr) 1.35fr; gap: .25rem 1rem; margin-top: 1rem; }
+    .details dt { font-weight: 700; }
+    .details dd { margin: 0; }
+    .results { display: grid; gap: 1rem; margin-top: 1.1rem; }
+    .figure-panel img, figure img { display: block; max-width: 100%; height: auto; border-radius: .42rem; }
+    figcaption { font-size: .94rem; margin-top: .6rem; }
+    .table-wrap { max-width: 100%; overflow-x: auto; margin-top: 1.15rem; }
+    table { width: 100%; border-collapse: collapse; background: #fff; font-variant-numeric: tabular-nums; }
+    caption { text-align: left; padding-bottom: .35rem; font-weight: 730; }
+    th, td { text-align: left; padding: .55rem .65rem; border-bottom: 1px solid var(--line); overflow-wrap: normal; }
+    th { background: var(--wash); }
+    td:first-child { white-space: nowrap; }
+    .file-links { margin-top: .8rem; display: flex; gap: .45rem 1rem; flex-wrap: wrap; }
+    .insight { padding: .8rem 0 .8rem 1rem; border-left: 2px solid #b4d1c9; }
+    .insight + .insight { margin-top: .75rem; }
+    pre { background: var(--sidebar); color: #effaf8; padding: 1rem; border-radius: .65rem; white-space: pre-wrap; overflow-wrap: anywhere; margin: 1rem 0; font-size: .9rem; }
+    .refs { padding-left: 1.35em; }
+    .refs li + li { margin-top: .45rem; }
+    footer { border-top: 1px solid var(--line); padding: 1rem 0 0; color: var(--muted); font-size: .9rem; }
+    @media (max-width: 820px) {
+      .layout { display: block; }
+      .sidebar { display: none; }
+      .mobile-nav { display: block; background: var(--sidebar); color: #e9f7f4; padding: .65rem 1rem; }
+      .mobile-nav summary { cursor: pointer; font-weight: 750; }
+      .mobile-nav .nav-links { padding-top: .55rem; }
+      .hero { padding-top: .8rem; }
+    }
+    @media (max-width: 560px) {
+      .grid, .dataset-layout { grid-template-columns: 1fr; }
+      .card, .figure-panel { padding: .85rem; }
+      th, td { padding: .4rem .45rem; font-size: .85rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#overview">Skip to report</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-inner">
+        <strong class="brand">Pattern Recognition</strong>
+        <span class="course">EEB532 Final Project</span>
+        <hr>
+        <nav aria-label="Report sections">
+          <span class="nav-title">Project report</span>
+          <ol class="nav-links" id="desktop-links">
+            <li><a href="#overview"><span>01</span>Overview</a></li>
+            <li><a href="#questions"><span>02</span>Research questions</a></li>
+            <li><a href="#dataset"><span>03</span>Dataset</a></li>
+            <li><a href="#methods"><span>04</span>Methodology</a></li>
+            <li><a href="#results"><span>05</span>Results &amp; figures</a></li>
+            <li><a href="#discussion"><span>06</span>Discussion</a></li>
+            <li><a href="#learning"><span>07</span>What we learned</a></li>
+            <li><a href="#conclusion"><span>08</span>Conclusion</a></li>
+            <li><a href="#reproduce"><span>09</span>Reproduce</a></li>
+            <li><a href="#references"><span>10</span>References</a></li>
+          </ol>
+        </nav>
+      </div>
+    </aside>
+    <details class="mobile-nav">
+      <summary>Project report sections</summary>
+      <nav aria-label="Report sections on mobile" id="mobile-links"></nav>
+    </details>
+
+    <main>
+      <div class="content">
+        <section class="hero" id="overview">
+          <p class="kicker">EEB532 Final project · Topic 3</p>
+          <h1>Cat and Dog Image Generation with <em>DCGAN</em></h1>
+          <p class="intro">We trained a Deep Convolutional Generative Adversarial Network on a balanced subset of CIFAR-10 and asked how the discriminator learning rate affects the resulting images.</p>
+          <div class="actions">
+            <a class="action primary" href="#results">See experimental results</a>
+            <a class="action" href="#reproduce">Run the experiment</a>
+          </div>
+          <p class="summary"><strong>Pilot result.</strong> Across three 25-epoch runs, the generator produced different color and texture patterns. Distinct cat and dog features were still unclear.</p>
+        </section>
+
+        <section class="report-section" id="questions">
+          <h2>Research questions</h2>
+          <div class="grid">
+            <article class="card">
+              <h3>Image development</h3>
+              <p>How do colors, textures, and object outlines change from epoch 1 to epoch 25 when the same latent inputs are used?</p>
+            </article>
+            <article class="card">
+              <h3>Discriminator learning rate</h3>
+              <p>How does lowering the discriminator learning rate affect the adversarial losses and the visible quality of the samples?</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="report-section" id="dataset">
+          <h2>Dataset and preparation</h2>
+          <p>We sampled 256 cats and 256 dogs without replacement from the first official CIFAR-10 training batch. We resized the original 32 × 32 RGB images to 64 × 64 and mapped the pixel values to [−1, 1]. We used labels to select the subset. The generator receives random noise as its input.</p>
+          <div class="dataset-layout">
+            <dl class="stats">
+              <div><dt>Training images</dt><dd>512</dd></div>
+              <div><dt>Cats</dt><dd>256</dd></div>
+              <div><dt>Dogs</dt><dd>256</dd></div>
+              <div><dt>Training resolution</dt><dd>64 × 64</dd></div>
+            </dl>
+            <figure>
+              <a href="assets/dataset_examples.png"><img src="assets/dataset_examples.png" width="404" height="192" alt="Four real CIFAR-10 cats in the top row and four real dogs in the bottom row"></a>
+              <figcaption>Training samples from the CIFAR-10 subset.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="report-section" id="methods">
+          <h2>Methodology</h2>
+          <p>We adapted the PyTorch Examples DCGAN architecture and varied only the discriminator learning rate across runs. Both networks used binary cross-entropy and an Adam optimizer.</p>
+          <div class="grid">
+            <article class="card">
+              <h3>Generator</h3>
+              <p>Transposed convolutions turn a 100-dimensional Gaussian latent vector into a 64 × 64 RGB image. The output uses Tanh to match the normalized pixel range.</p>
+            </article>
+            <article class="card">
+              <h3>Discriminator</h3>
+              <p>Strided convolutions and LeakyReLU map an image to a real-image score. The discriminator learns from real and generated images. The generator learns to increase the score of its own images.</p>
+            </article>
+          </div>
+          <dl class="details">
+            <dt>Training length</dt><dd>25 epochs per run</dd>
+            <dt>Batch size</dt><dd>32 images</dd>
+            <dt>Learning rates</dt><dd>G at 0.0002. D at 0.0002, 0.0001, or 0.00005.</dd>
+            <dt>Adam betas</dt><dd>(0.5, 0.999)</dd>
+            <dt>Fixed sample grid</dt><dd>16 latent vectors, evaluated at epochs 1, 10, and 25</dd>
+            <dt>Random seed</dt><dd>42</dd>
+          </dl>
+        </section>
+
+        <section class="report-section" id="results">
+          <h2>Results and figures</h2>
+          <p>Each tile position uses the same latent vector in every grid. The figures show the outputs and logged losses from the three runs.</p>
+          <div class="results">
+            <figure class="figure-panel">
+              <h3>Generated samples across training</h3>
+              <a href="assets/training_progress.png"><img src="assets/training_progress.png" width="858" height="1002" loading="lazy" alt="DCGAN outputs at epochs 1, 10, and 25 for all three discriminator learning rates. Most images are gray, noisy, or textured, with few clear outlines."></a>
+              <figcaption>Rows show different discriminator learning rates. Columns show successive epochs.</figcaption>
+            </figure>
+            <figure class="figure-panel">
+              <h3>Generator and discriminator loss</h3>
+              <a href="assets/training_losses.png"><img src="assets/training_losses.png" width="1261" height="448" loading="lazy" alt="Loss curves over 25 epochs for three discriminator learning rates. The baseline ends with the highest generator loss."></a>
+              <figcaption>D loss is the sum of the real-image and generated-image losses. G loss uses the real target on generated images.</figcaption>
+            </figure>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <caption>Epoch 25 results</caption>
+              <thead>
+                <tr><th scope="col">D learning rate</th><th scope="col">D loss</th><th scope="col">G loss</th><th scope="col">Visible output</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>0.0002</td><td>0.0851</td><td>6.1237</td><td>Repeated grid-like textures</td></tr>
+                <tr><td>0.0001</td><td>0.3269</td><td>3.2541</td><td>Broader light and dark areas with blurred outlines</td></tr>
+                <tr><td>0.00005</td><td>1.5302</td><td>1.0453</td><td>Mostly fine-grained noise</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="file-links">
+            <a href="assets/baseline_losses.csv">Baseline log</a>
+            <a href="assets/mid_d_lr_losses.csv">D rate 0.0001 log</a>
+            <a href="assets/lower_d_lr_losses.csv">D rate 0.00005 log</a>
+          </div>
+        </section>
+
+        <section class="report-section" id="discussion">
+          <h2>Discussion</h2>
+          <div class="insight">
+            <h3>Baseline training</h3>
+            <p>The baseline moved from nearly uniform gray to repeated textures. Its discriminator loss fell while its generator loss rose, consistent with a discriminator that became better at separating real and generated samples during this run.</p>
+          </div>
+          <div class="insight">
+            <h3>Lower discriminator learning rates</h3>
+            <p>The 0.0001 run developed broader patterns of light and dark, and the 0.00005 run retained fine-grained noise. The lowest final generator loss occurred in the run whose outputs still looked mostly like noise.</p>
+          </div>
+          <div class="insight">
+            <h3>Limits of the comparison</h3>
+            <p>The pilot used a small subset, one seed, and 16 visible samples per stage. The visual observations apply to the grids shown here.</p>
+          </div>
+        </section>
+
+        <section class="report-section" id="learning">
+          <h2>What we learned</h2>
+          <div class="grid">
+            <article class="card">
+              <h3>Keep the noise fixed</h3>
+              <p>Identical latent inputs and display ranges let us track changes in specific images across epochs and runs.</p>
+            </article>
+            <article class="card">
+              <h3>Read the losses with the images</h3>
+              <p>The curves show how the networks interact during training. The grids show whether those changes produce usable visual structure.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="report-section" id="conclusion">
+          <h2>Conclusion</h2>
+          <p>Changing the discriminator learning rate changed the loss trajectories and the types of patterns the generator produced. Under the three tested settings, the pilot grids remained too noisy or blurry to identify clear cats or dogs.</p>
+        </section>
+
+        <section class="report-section" id="reproduce">
+          <h2>Code and reproducibility</h2>
+          <p>The runs used Python 3.12, PyTorch 2.5.1+cpu, and torchvision 0.20.1+cpu. Run these commands in PowerShell from the project directory. The training script verifies the downloaded batch against the published torchvision checksum.</p>
+          <pre><code>python -m pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+curl.exe -fL "https://raw.githubusercontent.com/DmZhukov/lsh_for_graph_based_ssl/master/cifar-10-batches-py/data_batch_1" -o data_batch_1
+
+python train.py data_batch_1 --output runs/baseline
+python train.py data_batch_1 --discriminator-lr 0.0001 --output runs/d_lr_0_0001
+python train.py data_batch_1 --discriminator-lr 0.00005 --output runs/d_lr_0_00005</code></pre>
+          <div class="file-links">
+            <a href="train.py">Training script</a>
+            <a href="README.md">Project README</a>
+          </div>
+        </section>
+
+        <section class="report-section" id="references">
+          <h2>References</h2>
+          <ol class="refs">
+            <li>Radford, A., Metz, L., and Chintala, S. <a href="https://arxiv.org/abs/1511.06434">Unsupervised Representation Learning with Deep Convolutional Generative Adversarial Networks</a>.</li>
+            <li>PyTorch contributors. <a href="https://github.com/pytorch/examples/tree/main/dcgan">DCGAN implementation</a> and <a href="LICENSE">BSD 3-Clause License</a>.</li>
+            <li>Krizhevsky, A., Nair, V., and Hinton, G. <a href="https://www.cs.toronto.edu/~kriz/cifar.html">CIFAR-10 dataset</a>.</li>
+            <li>Torchvision contributors. <a href="https://github.com/pytorch/vision/blob/v0.20.1/torchvision/datasets/cifar.py">CIFAR-10 batch definitions and checksums</a>.</li>
+          </ol>
+        </section>
+        <footer>EEB532 Pattern Recognition · Topic 3 · Image Generation</footer>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const mobileMenu = document.querySelector('.mobile-nav');
+    const mobileLinks = document.querySelector('#desktop-links').cloneNode(true);
+    mobileLinks.removeAttribute('id');
+    document.querySelector('#mobile-links').append(mobileLinks);
+
+    mobileLinks.addEventListener('click', (event) => {
+      if (event.target.closest('a')) mobileMenu.open = false;
+    });
+
+    const links = [...document.querySelectorAll('.nav-links a')];
+    function markCurrentSection() {
+      const target = location.hash || '#overview';
+      links.forEach((link) => {
+        if (link.getAttribute('href') === target) {
+          link.setAttribute('aria-current', 'location');
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      });
+    }
+    window.addEventListener('hashchange', markCurrentSection);
+    markCurrentSection();
+  </script>
+</body>
+</html>
