@@ -3,6 +3,8 @@ In this work, introduce the Deep Convolutional Generative Adversarial Network (D
 
 https://isackf.github.io/oseeb310-final-report-page/
 
+[view the report](index.html)
+
 Generator
 ![My Image](generator.png)
 https://github.com/
