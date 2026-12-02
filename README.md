@@ -4,6 +4,10 @@
 
 [Overview](#01-overview) · [Research questions](#02-research-questions) · [Dataset](#03-dataset) · [Methodology](#04-methodology) · [Results & figures](#05-results--figures) · [Discussion](#06-discussion) · [What we learned](#07-what-we-learned) · [Conclusion](#08-conclusion) · [Reproduce](#09-reproduce) · [References](#10-references)
 
+## Final Project Report
+
+[View the Cat and Dog DCGAN Report](https://marcherizalsanam-max.github.io/cat-and-dog/)
+
 ## 01 Overview
 
 This project trains a Deep Convolutional Generative Adversarial Network (DCGAN) on cat and dog images from CIFAR-10. The generator converts random noise into a 64 × 64 RGB image. It learns from both species together and receives only noise as input.
