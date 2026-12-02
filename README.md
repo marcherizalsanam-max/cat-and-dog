@@ -6,12 +6,6 @@
 
 ## Final Project Report
 
-[View the Cat and Dog DCGAN Report](https://marcherizalsanam-max.github.io/cat-and-dog/)
-
-[Open the Cat and Dog DCGAN Report (Website)](https://marcherizalsanam-max.github.io/document.pdf/)
-
-[Open the Cat and Dog DCGAN Report (Website)](https://marcherizalsanam-max.github.io/document.pdf/)
-
 https://isackf.github.io/oseeb310-final-report-page/
 
 ## 01 Overview
